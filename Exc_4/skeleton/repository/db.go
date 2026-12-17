@@ -79,12 +79,26 @@ func prepopulate(dbConn *gorm.DB) error {
 		// don't prepopulate if has already run
 		return nil
 	}
-	// create drink menu
-	// todo create drinks
-	// todo create orders
-	// GORM documentation can be found here: https://gorm.io/docs/index.html
-
-	return nil
+	return dbConn.Transaction(func(tx *gorm.DB) error {
+		// create drink menu
+		// todo create drinks
+		// GORM documentation can be found here: https://gorm.io/docs/index.html
+		drinks := []model.Drink{
+			{Name: "Water", Price: 1.50, Description: "Sparkling water"},
+			{Name: "Cola", Price: 2.50, Description: "Cold coke"},
+			{Name: "Coffee", Price: 3.00, Description: "Cappuccino"},
+		}
+		if err := tx.Create(&drinks).Error; err != nil {
+			return err
+		}
+		// todo create orders
+		orders := []model.Order{
+			{DrinkID: drinks[0].ID, Amount: 2},
+			{DrinkID: drinks[1].ID, Amount: 1},
+			{DrinkID: drinks[2].ID, Amount: 3},
+		}
+		return tx.Create(&orders).Error
+	})
 }
 
 func (db *DatabaseHandler) GetDrinks() (drinks []model.Drink, err error) {
@@ -96,7 +110,7 @@ func (db *DatabaseHandler) GetDrinks() (drinks []model.Drink, err error) {
 }
 
 func (db *DatabaseHandler) GetOrders() (orders []model.Order, err error) {
-	err = db.dbConn.Find(&orders).Error
+	err = db.dbConn.Preload("Drink").Find(&orders).Error
 	if err != nil {
 		return nil, err
 	}
